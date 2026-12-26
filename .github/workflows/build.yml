@@ -1,4 +1,4 @@
-name: Build Black Clover Mod (NeoForge 1.21.1)
+name: Build NeoForge 1.21.1 Mod
 
 on:
   push:
@@ -25,11 +25,29 @@ jobs:
           gradle-version: '8.10.2'
 
       - name: Build Mod JAR
-        run: gradle build --no-daemon
+        run: |
+          SETTINGS_FILE=$(find . -maxdepth 3 -name 'settings.gradle' -print -quit)
+          if [ -z "$SETTINGS_FILE" ]; then
+            ZIP_FILE=$(find . -maxdepth 2 -name '*.zip' -print -quit)
+            if [ -n "$ZIP_FILE" ]; then
+              echo "Розпаковую $ZIP_FILE..."
+              unzip -o "$ZIP_FILE" -d .
+              SETTINGS_FILE=$(find . -maxdepth 3 -name 'settings.gradle' -print -quit)
+            fi
+          fi
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "ПОМИЛКА: settings.gradle не знайдено! Вміст репозиторію:"
+            find . -maxdepth 2 -not -path '*/.git*'
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
+          echo "Знайдено проєкт у: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
+          gradle build --no-daemon
 
-      - name: Upload Mod JAR Artifact
+      - name: Upload Mod JAR
         uses: actions/upload-artifact@v4
         with:
-          name: blackclover-1.21.1-neoforge-jar
-          path: build/libs/*.jar
+          name: black-clover-grimoires-1.21.1
+          path: '**/build/libs/*.jar'
           if-no-files-found: error
